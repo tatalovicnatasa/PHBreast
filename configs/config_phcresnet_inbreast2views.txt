@@ -10,5 +10,6 @@
 --model=phcresnet18
 --n=2
 --train_dir=/content/drive/MyDrive/Projects/DeepLearningMaster/PreprocessedData/inbreast_2views_train_val/torch_saved
---model_state=/content/drive/MyDrive/Projects/DeepLearningMaster/PretrainedWeights/PHResNet18/phresnet18_cbis2views.pt
+--model_state=/content/drive/MyDrive/Projects/DeepLearningMaster/checkpoints/binary/best_solar-salad-61.pt
 --patch_weights=False
+--evaluate_model=True
