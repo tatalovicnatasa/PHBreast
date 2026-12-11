@@ -11,4 +11,4 @@
 --n=2
 --pos_weight=0.4
 --train_dir=/content/drive/MyDrive/Projects/DeepLearningMaster/PreprocessedData/inbreast_4views_train_val/torch_saved
---model_state=/content/drive/MyDrive/Projects/DeepLearningMaster/PretrainedWeights/PHResNet18/phresnet18_patch_classifier.pt
+--model_state=/content/drive/MyDrive/Projects/DeepLearningMaster/PretrainedWeights/PHResNet18/phresnet18_cbis2views.pt
