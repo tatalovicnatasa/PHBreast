@@ -1,0 +1,15 @@
+--epochs=100
+--batch_size=2
+--cuda=True
+--gpu_num=0
+--seed=1656079
+--Dataset=INbreast
+--num_views=2
+--lr=0.00001
+--optim=Adam
+--model=phcresnet50
+--n=2
+--train_dir=/content/drive/MyDrive/Projects/DeepLearningMaster/PreprocessedData/inbreast_2views_train_val/torch_saved
+--model_state=/content/drive/MyDrive/Projects/DeepLearningMaster/checkpoints/binary/best_fresh-paper-63.pt
+--patch_weights=False
+--evaluate_model=True
