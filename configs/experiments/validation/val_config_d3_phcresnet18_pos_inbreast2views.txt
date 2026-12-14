@@ -11,6 +11,6 @@
 --n=2
 --pos_weight=0.38
 --train_dir=/content/drive/MyDrive/Projects/DeepLearningMaster/PreprocessedData/inbreast_2views_train_val/torch_saved
---model_state=/content/drive/MyDrive/Projects/DeepLearningMaster/checkpoints/binary/best_atomic-tree-72.pt  
+--model_state=/content/drive/MyDrive/Projects/DeepLearningMaster/checkpoints/binary/best_atomic-tree-72.pt
 --patch_weights=False
 --evaluate_model=True
