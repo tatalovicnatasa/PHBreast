@@ -1,4 +1,4 @@
-import torch.multiprocessing as mp
+import torch.multiprocessing as mp # distribution 
 import torch.distributed as dist
 import argparse
 import numpy as np
@@ -8,27 +8,34 @@ import wandb
 import os
 import random
 from multiprocessing import cpu_count
-from GetModel import GetModel
+from GetModel import GetModel # find module named GetModel  
 from training import Trainer
 from utils.dataloaders import MyDataLoader
 from utils.readFile import readFile
 
+# Initialization of DISTRIBUTED NEURAL NETWORK TRAINING 
 def setup(rank, world_size, opt):
-    torch.cuda.set_device(opt.gpu_nums[rank])
+    # rank - identiticatior of a process, world_size = number of processes, opt
+    torch.cuda.set_device(opt.gpu_nums[rank]) # mapp each rank to GPU
+    # Setting the COMMUNICATION ADRESS - set the environment labels used by PyTorch distributed backend 
     os.environ['MASTER_ADDR'] = 'localhost'
     os.environ['MASTER_PORT'] = '12355'
+    # This is SINGLE NODE DISTRIBUTED TRAINING 
     dist.init_process_group("nccl", rank=rank, world_size=world_size)
     main(rank, world_size, opt)
-
+# rank is the index of a process in a distributed training group. 
+# 2 proceses = ransk are 0 1
 def cleanup():
     dist.destroy_process_group()
 
 def main(rank, world_size, opt):
+    # 1. Select the GPU
     if opt.distributed:
-        gpu_num = opt.gpu_nums[rank]
+        gpu_num = opt.gpu_nums[rank] # gives GPU to processes
     else:
         gpu_num = opt.gpu_num
-    
+
+    # 1.1. Settings goes to LOCAL VARIABLES
     use_cuda = opt.cuda
    
     lr = opt.lr
@@ -41,12 +48,14 @@ def main(rank, world_size, opt):
     if n_workers=='max':
         n_workers = cpu_count()
     
-    # Set seed    
-    manualSeed = opt.seed
-    random.seed(manualSeed)
-    torch.manual_seed(manualSeed)
+    # Set seed  - for 3 different Libraries!  
+    manualSeed = opt.seed # conf parameter
+    random.seed(manualSeed) # initial generator state set
+    torch.manual_seed(manualSeed) # the same for PyTorchs generator 
     seed=manualSeed
     np.random.seed(seed)
+    # cuDNN: library for operations used in NN: like convolutions 
+    # algorithms can be only deterministical
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
     torch.manual_seed(seed)
@@ -57,17 +66,18 @@ def main(rank, world_size, opt):
     n = opt.n
     train_dir = opt.train_dir
     num_views = opt.num_views
-    
+    # 2. Choosing the number of classes
     if dataset == 'CBIS' or dataset == 'INbreast':
         num_classes = 1
     elif dataset == 'CBIS_patches':
         num_classes = 5
     else:
         RuntimeError('Wrong dataset or not implemented')
-    
+    # 3. LOAD DATA
     train_loader, eval_loader = MyDataLoader(root=train_dir, name=dataset, batch_size=batch_size, num_workers=n_workers, 
                                              distributed=opt.distributed, rank=rank, world_size=world_size)
     
+    # 4. BUILD THE MODEL & LOAD WEIGHTS
     pretrained_weights = None if opt.evaluate_model else opt.model_state
     net = GetModel(str_model=model, n=n, num_classes=num_classes, weights=pretrained_weights, 
                     shared=opt.shared, patch_weights=opt.patch_weights)  
@@ -92,11 +102,11 @@ def main(rank, world_size, opt):
                 print("Loading weights of pretrained whole-image classifier from ", opt.model_state)
                 net.load_state_dict(torch.load(opt.model_state, map_location='cpu'))
         
-    
-    if rank == 0:
+   # 5 TRACKING AND OPTIMIZATION  
+    if rank == 0: # Initialization of the Wandb
         wandb.init(project="phbreast-project")
         wandb.config.update(opt, allow_val_change=True)
-        wandb.watch(net)
+        wandb.watch(net) # following GRADIENTS of choosen network
     
     params = sum(p.numel() for p in net.parameters() if p.requires_grad)
     print(f'[Proc{rank}]Number of parameters:', params)
@@ -105,7 +115,7 @@ def main(rank, world_size, opt):
     checkpoint_folder = '/content/drive/MyDrive/Projects/DeepLearningMaster/checkpoints/binary'
     if not os.path.isdir(checkpoint_folder):
         os.makedirs(checkpoint_folder)
-    
+    # OPTIMIZATION
     # Initialize optimizers
     if opt.optim == "SGD":
         optimizer = optim.SGD(net.parameters(), lr=lr, momentum=opt.momentum, weight_decay=opt.weight_decay)
@@ -157,19 +167,23 @@ if __name__ == '__main__':
     parser.add_argument('--evaluate_model', type=bool, default=False)
     parser.add_argument('--distributed', type=bool, default=False, help='True for distributed training with DistributedDataParallel')
     parser.add_argument('--gpu_nums', help='indices of gpus to use for distributed training')
-    
+    # the --TextArgs gives us an understanding that it is optional
+    # opt.lr = lr
     parser.add_argument('--TextArgs', type=str, default='TrainingArguments.txt', help='Path to text with training settings')
 
     parse_list=readFile(parser.parse_args().TextArgs)
-    
+    # parse_args() function on custom Argument list 
+    # this function creates an object wiht arguments from the custom parse_list
     opt = parser.parse_args(parse_list)
-    
-    if opt.distributed:
+    # Distributed processes, mp.spawn - starts 2 processes
+    if opt.distributed: 
         opt.gpu_nums = list(map(int, opt.gpu_nums.split()))
         # we have 2 gpus
         world_size = 2  
         print(f"DISTRIBUTED TRAINING: spawning {world_size} processes")
         mp.spawn(setup, args=(world_size, opt), nprocs=world_size)
-    else:
+        # produces child: setup(rank=0, world_size=2, opt) → main(0, 2, opt)
+    else: # Non-distributed: one process calls main 
         main(rank=0, world_size=None, opt=opt)
+        # here the opt is pushed into the main
 
